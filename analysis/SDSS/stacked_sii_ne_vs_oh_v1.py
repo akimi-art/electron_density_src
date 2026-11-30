@@ -492,7 +492,8 @@ def stack_jades_bins(jd):
 
 
 def plot_ne_vs_oh(res, jades_bins, sdss_only=False, trend=None, ylim=None, xlim=(8, 9),
-                 sdss_label='SDSS', evolution=None, trend_fit_range=None, jades_reference=None):
+                 sdss_label='SDSS', evolution=None, trend_fit_range=None, jades_reference=None,
+                 comparison_points=None):
     """log n_e vs 12+log(O/H): SDSS と JADES の O/H ビン。"""
     fig, ax = plt.subplots(figsize=(6, 6))
     ok = res['status_mean'].eq('ok').to_numpy()
@@ -506,15 +507,21 @@ def plot_ne_vs_oh(res, jades_bins, sdss_only=False, trend=None, ylim=None, xlim=
     if (~ok).any():
         print(f'[local] 区間が定まらない {(~ok).sum()} ビンは描いていません (CSV 参照)')
     ymax = 3
+    if comparison_points is not None:
+        measured = comparison_points[~comparison_points['upper_limit']]
+        cmap = plt.get_cmap('viridis')
+        norm = plt.Normalize(measured['z'].min(), measured['z'].max())
     for i, jres in enumerate(jades_bins[jades_bins['status'].eq('ok')].to_dict('records')):
         jx, jy = jres['oh_median'], np.log10(jres['ne'])
         jlo, jhi = np.log10(jres['ne_lo']), np.log10(jres['ne_hi'])
         ymax = max(ymax, jhi + 0.1)
         if sdss_only:
             continue
+        color = (cmap(norm(jres['z_median'])) if comparison_points is not None
+                 else jres.get('plot_color', 'crimson'))
         ax.errorbar(jx, jy, xerr=[[jx - jres['oh_range_lo']], [jres['oh_range_hi'] - jx]],
                     yerr=[[jy - jlo], [jhi - jy]], fmt='*', ms=21,
-                    color=jres.get('plot_color', 'crimson'), capsize=6,
+                    color=color, capsize=6,
                     label=jres.get('plot_label', 'JADES' if i == 0 else None))
     ax.set_xlim(xlim)
     ymin = 1.25
@@ -549,6 +556,26 @@ def plot_ne_vs_oh(res, jades_bins, sdss_only=False, trend=None, ylim=None, xlim=
     ax.set_ylim((ymin, ymax) if ylim is None else ylim)
     ax.set_xlabel(r'$12+\log(\mathrm{O/H})$')
     ax.set_ylabel(r'$\log(n_{\mathrm{e}}/\mathrm{cm}^{-3})$')
+    if comparison_points is not None:
+        limits = comparison_points[comparison_points['upper_limit']]
+        y = np.log10(measured['ne'])
+        lo = measured['ne'] - measured['ne_minus']
+        yerr = [y - np.log10(lo.where(lo > 0, measured['ne'])),
+                np.log10(measured['ne'] + measured['ne_plus']) - y]
+        xerr = measured[['oh_minus', 'oh_plus']].to_numpy().T
+        ax.errorbar(measured['oh'], y, xerr=xerr, yerr=yerr,
+                    fmt='none', ecolor='0.55', alpha=0.65, linewidth=1, zorder=2)
+        points = ax.scatter(measured['oh'], y, c=measured['z'], cmap=cmap, norm=norm,
+                            marker='s', s=34, label='Sanders+25', zorder=4)
+        colorbar = fig.colorbar(points, ax=ax, pad=0.04, fraction=0.05)
+        colorbar.set_label(r'$z_{\mathrm{spec}}$', fontsize=18)
+        colorbar.ax.tick_params(labelsize=14)
+        for point in measured[lo <= 0].itertuples():
+            ax.annotate('', (point.oh, ax.get_ylim()[0]), (point.oh, np.log10(point.ne)),
+                        arrowprops=dict(arrowstyle='->', color='seagreen', alpha=0.7))
+        ax.errorbar(limits['oh'], np.log10(limits['ne']),
+                    xerr=limits[['oh_minus', 'oh_plus']].to_numpy().T,
+                    yerr=0.16, uplims=True, fmt='s', ms=5, mfc='white', color='seagreen')
     if jades_reference is not None:
         ax.plot(*jades_reference, color='0.55', lw=1, zorder=1)
     if evolution is not None:
