@@ -48,6 +48,12 @@ PANELS = {
     'sigma': dict(xlim=(-2.0, 0.6), highz_bins=[(-0.6, 0.0), (0.0, 0.6)], label=r'$\log(\Sigma_{\mathrm{SFR}}/[M_\odot\,\mathrm{yr}^{-1}\,\mathrm{kpc}^{-2}])$'),
 }
 LOCAL_BIN_WIDTH = 0.2
+SDSS_FIT_RANGES = {
+    'mass': (9.6, PANELS['mass']['xlim'][1]),
+    'sfr': (-0.8, PANELS['sfr']['xlim'][1]),
+    'ssfr': (PANELS['ssfr']['xlim'][0], -9.6),
+    'sigma': PANELS['sigma']['xlim'],
+}
 NMIN = 100
 FLUX_PERCENTILES = (2, 98)
 LOCAL_N_MC, JADES_N_MC = 5000, 500
@@ -293,7 +299,57 @@ def stack_highz(items, key, config, n_mc, rng):
     return rows, members
 
 
-def plot_results(results, show, sdss_only=False):
+def fit_sdss_trends(results, fit_ranges=SDSS_FIT_RANGES, prediction_grids=None):
+    """Fit the displayed SDSS bin medians using their vertical error bars."""
+    import emcee
+
+    rng = np.random.default_rng(SEED)
+    summaries, bands = [], {}
+    for key, (lo, hi) in fit_ranges.items():
+        sub = results[(results.parameter == key) & (results['sample'] == 'local')
+                      & (results.status == 'ok') & results.x.between(lo, hi)]
+        x, y = sub.x.to_numpy(), np.log10(sub['ne'].to_numpy())
+        error = (np.log10(sub.ne_hi.to_numpy()) - np.log10(sub.ne_lo.to_numpy())) / 2
+        pivot = (lo + hi) / 2
+        centered_x = x - pivot
+
+        def log_probability(theta):
+            slope, intercept, scatter = theta
+            if scatter < 0:
+                return -np.inf
+            variance = error**2 + scatter**2
+            residual = y - (intercept + slope * centered_x)
+            log_prior = -0.5 * ((slope / 2)**2 + ((intercept - 2) / 2)**2
+                                + (scatter / 0.2)**2)
+            return log_prior - 0.5 * np.sum(residual**2 / variance + np.log(variance))
+
+        slope, intercept = np.polyfit(centered_x, y, 1)
+        initial = rng.normal([slope, intercept, 0.03], [0.01, 0.01, 0.005], (32, 3))
+        initial[:, 2] = np.abs(initial[:, 2])
+        sampler = emcee.EnsembleSampler(len(initial), 3, log_probability)
+        sampler.random_state = np.random.RandomState(rng.integers(2**32)).get_state()
+        sampler.run_mcmc(initial, 6000)
+        burn = 1000
+        tau = sampler.get_autocorr_time(discard=burn)
+        chain = sampler.get_chain(discard=burn, flat=True)
+        grid = (np.linspace(lo, hi, 201) if prediction_grids is None
+                else prediction_grids[key])
+        bands[key] = grid, np.percentile(
+            chain[:, 1, None] + chain[:, 0, None] * (grid - pivot), [16, 50, 84], axis=0)
+        row = dict(parameter=key, x_min=lo, x_max=hi, pivot=pivot, n_bins=len(sub),
+                   acceptance_fraction=sampler.acceptance_fraction.mean(),
+                   max_autocorr_time=tau.max(), min_effective_samples=len(chain) / tau.max())
+        uncentered_intercept = chain[:, 1] - pivot * chain[:, 0]
+        parameters = np.column_stack((chain, uncentered_intercept))
+        for name, percentiles in zip(('slope', 'intercept', 'intrinsic_scatter', 'uncentered_intercept'),
+                                     np.percentile(parameters, [16, 50, 84], axis=0).T):
+            for quantile, value in zip((16, 50, 84), percentiles):
+                row[f'{name}_p{quantile}'] = value
+        summaries.append(row)
+    return pd.DataFrame(summaries), bands
+
+
+def plot_results(results, show, sdss_only=False, trends=None):
     plt.rcParams.update({'font.family': 'STIXGeneral', 'mathtext.fontset': 'stix',
                          'font.size': 32, 'axes.labelsize': 32, 'xtick.labelsize': 32,
                          'ytick.labelsize': 32, 'xtick.direction': 'in', 'ytick.direction': 'in',
@@ -314,6 +370,20 @@ def plot_results(results, show, sdss_only=False):
                         capsize=6, capthick=2, lw=1.8,
                         label='SDSS' if sample == 'local' else 'JADES',
                         zorder=3 if sample == 'high-z' else 2)
+        if trends is not None:
+            grid, (lower, median, upper) = trends[key]
+            fit_lo, fit_hi = SDSS_FIT_RANGES[key]
+            for mask, linestyle, line_alpha, band_alpha in (
+                (grid <= fit_lo, '--', 0.55, 0.10),
+                ((grid >= fit_lo) & (grid <= fit_hi), '-', 1.0, 0.25),
+                (grid >= fit_hi, '--', 0.55, 0.10),
+            ):
+                if mask.sum() < 2:
+                    continue
+                ax.fill_between(grid[mask], lower[mask], upper[mask],
+                                color='steelblue', alpha=band_alpha, zorder=0)
+                ax.plot(grid[mask], median[mask], linestyle,
+                        color='steelblue', alpha=line_alpha, lw=2, zorder=1)
         handles, labels = ax.get_legend_handles_labels()
         handles = [h.lines[0] if isinstance(h, ErrorbarContainer) else h for h in handles]
         ax.legend(handles, labels, fontsize=20, loc='upper left', frameon=False, numpoints=1)
@@ -337,6 +407,8 @@ def plot_results(results, show, sdss_only=False):
     fig.subplots_adjust(left=0.14, right=0.98, bottom=0.10, top=0.98,
                         wspace=0, hspace=0.30)
     path = FIG_PATH.with_stem(f'{FIG_PATH.stem}_sdss_only') if sdss_only else FIG_PATH
+    if trends is not None:
+        path = path.with_stem(f'{path.stem}_sdss_mcmc')
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=200)
     if not sdss_only:
@@ -354,7 +426,15 @@ def main():
     parser.add_argument('--no-show', action='store_true')
     parser.add_argument('--sdss-only', action='store_true',
                         help='Draw the SDSS-only panels from the saved density results.')
+    parser.add_argument('--sdss-mcmc', action='store_true',
+                        help='Fit SDSS trends and overlay them on the saved density results.')
     args = parser.parse_args()
+    if args.sdss_mcmc:
+        results = pd.read_csv(CSV_DIR / 'density_results.csv')
+        summary, trends = fit_sdss_trends(results)
+        summary.to_csv(CSV_DIR / 'sdss_mcmc_regression.csv', index=False)
+        plot_results(results, not args.no_show, sdss_only=args.sdss_only, trends=trends)
+        return
     if args.sdss_only:
         plot_results(pd.read_csv(CSV_DIR / 'density_results.csv'), not args.no_show, sdss_only=True)
         return

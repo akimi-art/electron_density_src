@@ -491,7 +491,8 @@ def stack_jades_bins(jd):
     return bins
 
 
-def plot_ne_vs_oh(res, jades_bins, sdss_only=False):
+def plot_ne_vs_oh(res, jades_bins, sdss_only=False, trend=None, ylim=None, xlim=(8, 9),
+                 sdss_label='SDSS', evolution=None, trend_fit_range=None, jades_reference=None):
     """log n_e vs 12+log(O/H): SDSS と JADES の O/H ビン。"""
     fig, ax = plt.subplots(figsize=(6, 6))
     ok = res['status_mean'].eq('ok').to_numpy()
@@ -501,7 +502,7 @@ def plot_ne_vs_oh(res, jades_bins, sdss_only=False):
                 xerr=np.vstack([x - res['oh_lo'], res['oh_hi'] - x])[:, ok],
                 yerr=np.vstack([y - np.log10(res['ne_mean_p16']), np.log10(res['ne_mean_p84']) - y])[:, ok],
                 fmt='o', ms=8, color='k', capsize=6,
-                label='SDSS')
+                label=sdss_label)
     if (~ok).any():
         print(f'[local] 区間が定まらない {(~ok).sum()} ビンは描いていません (CSV 参照)')
     ymax = 3
@@ -512,15 +513,56 @@ def plot_ne_vs_oh(res, jades_bins, sdss_only=False):
         if sdss_only:
             continue
         ax.errorbar(jx, jy, xerr=[[jx - jres['oh_range_lo']], [jres['oh_range_hi'] - jx]],
-                    yerr=[[jy - jlo], [jhi - jy]], fmt='*', ms=21, color='crimson',
-                    capsize=6, label='JADES' if i == 0 else None)
-    ax.set_xlim(8, 9)
-    ax.set_ylim(1.25, ymax)
+                    yerr=[[jy - jlo], [jhi - jy]], fmt='*', ms=21,
+                    color=jres.get('plot_color', 'crimson'), capsize=6,
+                    label=jres.get('plot_label', 'JADES' if i == 0 else None))
+    ax.set_xlim(xlim)
+    ymin = 1.25
+    if trend is not None:
+        grid, (lower, median, upper) = trend
+        fit_lo, fit_hi = trend_fit_range if trend_fit_range is not None else (grid[0], grid[-1])
+        for mask, linestyle, line_alpha, band_alpha in (
+            (grid <= fit_lo, '--', 0.55, 0.10),
+            ((grid >= fit_lo) & (grid <= fit_hi), '-', 1.0, 0.25),
+            (grid >= fit_hi, '--', 0.55, 0.10),
+        ):
+            if mask.sum() < 2:
+                continue
+            ax.fill_between(grid[mask], lower[mask], upper[mask],
+                            color='steelblue', alpha=band_alpha, zorder=0)
+            ax.plot(grid[mask], median[mask], linestyle,
+                    color='steelblue', alpha=line_alpha, lw=2, zorder=1)
+        ymin = min(ymin, np.log10(res.loc[ok, 'ne_mean_p16']).min() - 0.08, lower.min() - 0.08)
+        ymax = max(ymax, np.log10(res.loc[ok, 'ne_mean_p84']).max() + 0.08, upper.max() + 0.08)
+        if not sdss_only:
+            limits = jades_bins[jades_bins['status'].eq('unconstrained_interval')
+                                & ~np.isfinite(jades_bins['ne_lo'])
+                                & np.isfinite(jades_bins['ne_hi'])]
+            for i, row in enumerate(limits.itertuples()):
+                jhi = np.log10(row.ne_hi)
+                ax.errorbar(row.oh_median, jhi,
+                            xerr=[[row.oh_median - row.oh_range_lo],
+                                  [row.oh_range_hi - row.oh_median]],
+                            yerr=0.22, uplims=True, fmt='*', ms=15, color='crimson',
+                            capsize=6, label='JADES (upper limit)' if i == 0 else None)
+                ymax = max(ymax, jhi + 0.15)
+    ax.set_ylim((ymin, ymax) if ylim is None else ylim)
     ax.set_xlabel(r'$12+\log(\mathrm{O/H})$')
-    ax.set_ylabel(r'$\log n_{\mathrm{e}}$')
+    ax.set_ylabel(r'$\log(n_{\mathrm{e}}/\mathrm{cm}^{-3})$')
+    if jades_reference is not None:
+        ax.plot(*jades_reference, color='0.55', lw=1, zorder=1)
+    if evolution is not None:
+        grid, cubic = evolution
+        ax.plot(grid, cubic, ':', color='black', lw=2)
+        label_x = grid[0] + 0.68 * (grid[-1] - grid[0])
+        slope = (cubic[-1] - cubic[0]) / (grid[-1] - grid[0])
+        ax.text(label_x, np.interp(label_x, grid, cubic) + 0.08, r'$(1+z)^3$',
+                rotation=np.degrees(np.arctan(slope)), transform_rotates_text=True,
+                rotation_mode='anchor', ha='center', va='bottom', fontsize=16)
     handles, labels = ax.get_legend_handles_labels()
     handles = [h.lines[0] if isinstance(h, ErrorbarContainer) else h for h in handles]
-    ax.legend(handles, labels, fontsize=16, frameon=False, numpoints=1)
+    ax.legend(handles, labels, fontsize=16, frameon=False, numpoints=1,
+              loc='upper left' if evolution is not None else 'best')
     path = OUT['ne_png']
     finish(fig, path.with_stem(f'{path.stem}_sdss_only') if sdss_only else path)
 
