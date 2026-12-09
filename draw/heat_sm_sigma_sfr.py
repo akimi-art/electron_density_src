@@ -259,12 +259,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
 from astropy.table import Table
-from astropy.cosmology import FlatLambdaCDM
 import astropy.units as u
 
 # (rcParams の設定は今のものをそのまま使う)
 
-cosmo = FlatLambdaCDM(H0=70, Om0=0.3)   # 論文で採用する宇宙論に合わせる
 UNIT_FLUX = 1e-17                        # erg s^-1 cm^-2
 Z_MAX = 0.1825
 L_CUT = 1e39                             # erg s^-1

@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from astropy.table import Table
-from astropy.cosmology import FlatLambdaCDM
+from astropy.cosmology import Planck18 as cosmo
 import astropy.units as u
 from scipy.optimize import brentq
 
@@ -49,7 +49,6 @@ plt.rcParams.update({
 # =====================================
 # 0. 設定
 # =====================================
-cosmo      = FlatLambdaCDM(H0=70, Om0=0.3)
 UNIT_FLUX  = 1e-17          # MPA/JHU のフラックスの単位 [erg s^-1 cm^-2]
 FLUX_LIMIT = 1e-17          # [SII]6731 のフラックスの限界 [erg s^-1 cm^-2]
 L_MIN      = 1e39           # [SII]6731 の光度の下限 [erg s^-1]

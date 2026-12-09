@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from astropy.table import Table
-from astropy.cosmology import FlatLambdaCDM
+from astropy.cosmology import Planck18 as cosmo
 from astropy.coordinates import SkyCoord
 import astropy.units as u
 from scipy.sparse import coo_matrix
@@ -47,7 +47,6 @@ plt.rcParams.update({
 # =====================================
 # 0. 設定
 # =====================================
-cosmo      = FlatLambdaCDM(H0=70, Om0=0.3)
 RE_DEF     = "circ"         # "circ"（円形化）か "maj"（長軸）
 DZ_TOL     = 0.001          # 同じ銀河とみなす z の差
 DUP_SEP    = 1.0            # 同じ銀河とみなす距離 [arcsec]

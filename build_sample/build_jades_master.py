@@ -218,7 +218,7 @@ import matplotlib.pyplot as plt
 from io import StringIO
 from astropy.table import Table, vstack
 from astropy.coordinates import SkyCoord
-from astropy.cosmology import FlatLambdaCDM
+from astropy.cosmology import Planck18 as cosmo
 import astropy.units as u
 
 plt.rcParams.update({
@@ -252,7 +252,6 @@ STEP3 = f"{OUT_DIR}/jades_dr3_mr_step3_shibuya.fits"
 START_FROM   = 3                    # 1, 2, 3 のどこから始めるか（前の段階のファイルを読む）
 MATCH_RADIUS = 0.2                  # Shibuya+15 との照合の半径 [arcsec]
 SHIFT_TEST   = 30.0                 # 偶然の一致率を調べるために座標をずらす量 [arcsec]
-cosmo = FlatLambdaCDM(H0=70, Om0=0.3)   # 局所側と同じ宇宙論
 
 def sstr(col):
     """文字列の列を、前後の空白を除いた str の配列にする"""

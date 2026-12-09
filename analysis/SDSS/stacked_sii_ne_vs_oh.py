@@ -31,7 +31,6 @@ import matplotlib.pyplot as plt
 from io import StringIO
 from astropy.table import Table, vstack
 from astropy.coordinates import SkyCoord
-from astropy.cosmology import FlatLambdaCDM
 import astropy.units as u
 
 plt.rcParams.update({

@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
 from astropy.table import Table
 from astropy.coordinates import SkyCoord
-from astropy.cosmology import FlatLambdaCDM
+from astropy.cosmology import Planck18 as cosmo
 import astropy.units as u
 
 # ======================
@@ -37,7 +37,6 @@ fig_dir  = "./results/figure/crossmatch"
 os.makedirs(fig_dir, exist_ok=True)
 
 MAX_SEP = 1.0     # arcsec
-cosmo = FlatLambdaCDM(H0=70, Om0=0.3)
 
 # ======================
 # 1. データ読み込み
