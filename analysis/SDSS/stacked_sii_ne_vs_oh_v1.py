@@ -566,7 +566,7 @@ def plot_ne_vs_oh(res, jades_bins, sdss_only=False, trend=None, ylim=None, xlim=
         ax.errorbar(measured['oh'], y, xerr=xerr, yerr=yerr,
                     fmt='none', ecolor='0.55', alpha=0.65, linewidth=1, zorder=2)
         points = ax.scatter(measured['oh'], y, c=measured['z'], cmap=cmap, norm=norm,
-                            marker='s', s=34, label='Sanders+25', zorder=4)
+                            marker='s', s=34, label='Sanders+26', zorder=4)
         colorbar = fig.colorbar(points, ax=ax, pad=0.04, fraction=0.05)
         colorbar.set_label(r'$z_{\mathrm{spec}}$', fontsize=18)
         colorbar.ax.tick_params(labelsize=14)
