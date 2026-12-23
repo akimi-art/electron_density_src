@@ -171,17 +171,17 @@ def draw(ax, row, index, fiber=None, enhanced=False):
     length = sky(x0 - half, y0).separation(sky(x0 + half, y0)).arcsec
     np.testing.assert_allclose(length, bar_arcsec, atol=1e-4)
     bar, = ax.plot([x0 - half, x0 + half], [y0, y0], color="white",
-                   lw=2.4, solid_capstyle="butt")
-    label = ax.text(x0, y0 + 1.5, f"{bar_arcsec}″", color="white", fontsize=13,
+                   lw=4.5, solid_capstyle="butt")
+    label = ax.text(x0, y0 + 2.1, f"{bar_arcsec}″", color="white", fontsize=19,
                     ha="center", va="bottom")
-    for artist, width in [(bar, 4.2), (label, 2)]:
+    for artist, width in [(bar, 6.5), (label, 2.8)]:
         artist.set_path_effects([pe.Stroke(linewidth=width, foreground="black"), pe.Normal()])
     print(f"{bar_arcsec} arcsec = {2 * half:.3f} pixels")
-    ax.set_title(f"#{index}     $z={row.Z:.4f}$\nSDSS objID {row.objID}", fontsize=13, pad=9, linespacing=1.4)
+    ax.set_title(f"#{index}     $z={row.Z:.4f}$\nSDSS objID {row.objID}", fontsize=17, pad=9, linespacing=1.4)
     if fiber is None:
-        ax.set_xlabel(rings[0][3], fontsize=16)
+        ax.set_xlabel(rings[0][3], fontsize=21)
     else:
-        ax.legend(loc="upper center", bbox_to_anchor=(.5, 0), ncol=2, fontsize=13,
+        ax.legend(loc="upper center", bbox_to_anchor=(.5, 0), ncol=2, fontsize=15,
                   handlelength=1.1, handletextpad=.45, columnspacing=1, frameon=False)
     ax.set(xticks=[], yticks=[])
     print(row.objID, f"Re = {radius:.3f} arcsec")
@@ -213,7 +213,7 @@ if __name__ == "__main__":
     centers = fiber_centers(rows) if args.fiber else [None] * len(rows)
     prefix = "bright_u_re_fiber" if args.fiber else ("bright_u_re_enhanced" if args.enhanced else "bright_u_re")
     for i, row in enumerate(rows.itertuples(), 1):
-        fig, ax = plt.subplots(figsize=(4, 5.1), layout="constrained")
+        fig, ax = plt.subplots(figsize=(4, 5.4), layout="constrained")
         draw(ax, row, i, centers[i-1], enhanced=args.enhanced)
         for ext in ("png", "pdf"):
             fig.savefig(OUT / f"{prefix}_rank{i}.{ext}", dpi=180,
