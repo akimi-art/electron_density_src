@@ -96,7 +96,7 @@ current_dir = os.getcwd()
 fits_path = os.path.join(current_dir, "results/fits/mpajhu_dr7_v5_2_merged.fits")
 
 # 保存
-fig_dir = os.path.join(current_dir, "results/figure")
+fig_dir = os.path.join(current_dir, "results/figure/sample_v2")
 os.makedirs(fig_dir, exist_ok=True)
 
 t = Table.read(fits_path, format="fits")
@@ -870,7 +870,7 @@ for spine in ax.spines.values():
     spine.set_linewidth(2)
 
 # 保存
-fig_dir = os.path.join(current_dir, "results/figure")
+fig_dir = os.path.join(current_dir, "results/figure/sample_v2")
 os.makedirs(fig_dir, exist_ok=True)
 
 save_path = os.path.join(fig_dir, "ha_luminosity_vs_z_v2.png")

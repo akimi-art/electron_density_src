@@ -333,7 +333,7 @@ for ax in axes:
     ax.set_ylim(ybins[0], ybins[-1])
 axes[0].set_ylabel(r"$\log({\rm sSFR}/{\rm yr^{-1}})$")
 
-fig_dir = "results/figure"
+fig_dir = "results/figure/completeness"
 os.makedirs(fig_dir, exist_ok=True)
 save_map = os.path.join(fig_dir, "completeness_map_sm_ssfr.png")
 plt.savefig(save_map, bbox_inches="tight")

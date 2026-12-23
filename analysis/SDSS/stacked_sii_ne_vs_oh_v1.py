@@ -64,7 +64,7 @@ JADES_MASS_COL, JADES_OH_COL = 'N26_logM', 'N26_logOH'   # 既存推定値 (R23 
 
 # ---- 出力 ----
 CSV_DIR = ROOT / 'results/csv'
-FIG_DIR = ROOT / 'results/figure'
+FIG_DIR = ROOT / 'results/figure/metallicity'
 OUT = dict(
     local_csv=CSV_DIR / 'stacked_sii_ne_vs_oh.csv',
     jades_csv=CSV_DIR / 'stacked_sii_ne_vs_oh_jades.csv',
@@ -74,7 +74,7 @@ OUT = dict(
     ne_png=FIG_DIR / 'stacked_sii_ne_vs_oh.png',
     overview_png=FIG_DIR / 'stellar_mass_vs_metallicity_sdss_jades.png',
     dist_png=FIG_DIR / 'oh_comparison_mass_oh_distributions.png',
-    compl_png=FIG_DIR / 'completeness_vs_oh.png',
+    compl_png=FIG_DIR.parent / 'completeness' / 'completeness_vs_oh.png',
     sfr_map_png=FIG_DIR / 'stellar_mass_vs_metallicity_sfr_sdss.png',
     jades_stack_png=FIG_DIR / 'stacked_sii_ne_vs_oh_jades_stack.png',
     jades_oh_hist_png=FIG_DIR / 'jades_metallicity_histogram.png',

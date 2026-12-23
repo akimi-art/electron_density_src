@@ -371,7 +371,7 @@ for ax in axes:
     ax.set_xlabel(r"$\log(M_*/M_\odot)$")
 axes[0].set_ylabel(r"$\log(\Sigma_{\rm SFR}/M_\odot\,{\rm yr^{-1}\,kpc^{-2}})$")
 
-fig_dir = "results/figure"
+fig_dir = "results/figure/completeness"
 os.makedirs(fig_dir, exist_ok=True)
 save_map = os.path.join(fig_dir, "completeness_map_sm_sigmasfr.png")
 plt.savefig(save_map, bbox_inches="tight")

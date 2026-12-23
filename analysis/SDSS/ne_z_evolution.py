@@ -3,7 +3,7 @@
 """電子密度の赤方偏移進化 n_e = c (1+z)^p を MCMC で推定する。
 
 入力は下記の固定値。log n_e の非対称誤差は上下の平均を用いる。
-図は results/figure, パラメータの 16/50/84 パーセンタイルは results/csv に保存。
+図は results/figure/redshift_evolution, パラメータの 16/50/84 パーセンタイルは results/csv に保存。
 
 実行: .venv/bin/python electron_density_src/analysis/SDSS/ne_z_evolution.py [--no-show]
 """
@@ -36,7 +36,7 @@ plt.rcParams.update({
 # =====================================================================
 ROOT = Path(__file__).resolve().parents[3]
 CSV_DIR = ROOT / 'results/csv'
-FIG_DIR = ROOT / 'results/figure'
+FIG_DIR = ROOT / 'results/figure/redshift_evolution'
 OUT = dict(summary_csv=CSV_DIR / 'ne_z_evolution.csv',
            corner_png=FIG_DIR / 'ne_z_evolution_corner.png',
            ne_png=FIG_DIR / 'ne_z_evolution.png')

@@ -14,7 +14,7 @@ from SDSS_spectra_stack_sii_master import (
 )
 
 SPECTRA = ROOT / "data/data_SDSS/DR7/spectra/master_v2_Ka03_Reu"
-OUTPUT = ROOT / "results/figure/SDSS_DR7_SII_master_mass_stacks.png"
+OUTPUT = ROOT / "results/figure/SDSS_DR7_SII_master_mass_stacks/SDSS_DR7_SII_master_mass_stacks.png"
 LINES = ("SII_6717_FLUX", "SII_6731_FLUX")
 WIDTH = 0.2
 NMIN = 100
@@ -100,9 +100,11 @@ def main():
     parser.add_argument("--individual-plots", action="store_true",
                         help="Render one PNG per mass bin from the saved stack FITS.")
     args = parser.parse_args()
+    # Keep the original FITS and individual stack paths for the default output.
+    stack_base = OUTPUT.parent.parent / OUTPUT.name if args.output == OUTPUT else args.output
     if args.individual_plots:
-        plot_individual_stacks(Table.read(args.output.with_suffix(".fits")),
-                               args.output.with_suffix(""))
+        plot_individual_stacks(Table.read(stack_base.with_suffix(".fits")),
+                               stack_base.with_suffix(""))
         return
     paths = sorted(SPECTRA.glob("spSpec-*.fit"))
     paths, cat = matched_rows(paths, ("sm_MEDIAN", "SELECTED_V2"))
@@ -154,7 +156,7 @@ def main():
     stacks = Table(rows=rows)
     stacks.meta.update(BINWIDTH=WIDTH, NMIN=NMIN, PCTL_LO=2, PCTL_HI=98,
                        WAVESYS="rest-frame vacuum", FLUXUNIT="1e-17 erg/s/cm^2/Angstrom")
-    fits_path = args.output.with_suffix(".fits")
+    fits_path = stack_base.with_suffix(".fits")
     stacks.write(fits_path, overwrite=True)
     plot_stacks(rows, args.output)
     print(f"Saved {len(rows)} bins with {sum(row['N_STACK'] for row in rows):,} spectra")

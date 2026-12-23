@@ -36,7 +36,7 @@ SPEC_DIR = ROOT / 'data/data_JADES/JADES_DR3/JADES_DR3_full_spectra'
 STEM = Path(__file__).stem
 CSV_DIR = ROOT / 'results/csv' / STEM
 STACK_DIR = CSV_DIR / 'jades_stacks'
-FIG_PATH = ROOT / 'results/figure' / f'{STEM}.png'
+FIG_PATH = ROOT / 'results/figure/stacked_sii' / f'{STEM}.png'
 
 # xlim: 図の表示範囲。highz_range: high-z の等個数ビン分割対象範囲。
 # 両者は独立に設定する（すべて常用対数、選択範囲は下端を含み上端を含まない）。

@@ -801,7 +801,7 @@ for spine in ax.spines.values():
     spine.set_linewidth(2)
 plt.tight_layout()
 # 保存
-fig_dir = os.path.join(current_dir, "results/figure")
+fig_dir = os.path.join(current_dir, "results/figure/heatmaps")
 os.makedirs(fig_dir, exist_ok=True)
 save_path_count = os.path.join(
     fig_dir,
@@ -934,8 +934,9 @@ plt.subplots_adjust(
 # 保存
 hist_path = os.path.join(
     current_dir,
-    "results/figure/stacked_sii_ssfr_histograms_v3.png"
+    "results/figure/stacked_sii/stacked_sii_ssfr_histograms_v3.png"
 )
+os.makedirs(os.path.dirname(hist_path), exist_ok=True)
 plt.savefig(hist_path, dpi=200)
 
 print("Saved:", hist_path)

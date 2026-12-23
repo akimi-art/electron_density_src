@@ -77,7 +77,7 @@ current_dir = os.getcwd()
 
 csv_path = "./results/JADES/JADES_DR3/data_from_Nishigaki/jades_info_crossmatch_with_logSFR.csv"
 out_csv = "./results/csv/stacked_sii_ratio_vs_ssfr_JADES_DR3.csv"
-out_png = "./results/figure/stacked_sii_ratio_vs_ssfr_JADES_DR3.png"
+out_png = "./results/figure/stacked_sii/stacked_sii_ratio_vs_ssfr_JADES_DR3.png"
 
 sdss_csv = "./results/csv/stacked_sii_ne_vs_ssfr_from_ratio_COMPLETE.csv"
 

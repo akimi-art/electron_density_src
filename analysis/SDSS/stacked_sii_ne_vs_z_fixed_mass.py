@@ -28,7 +28,7 @@ plt.rcParams.update({
 MASS_RANGE = (9.5, 9.9)
 HIGHZ_N_BINS = 2
 OUT = base.ROOT / 'results/csv' / Path(__file__).stem
-FIG = base.ROOT / 'results/figure' / Path(__file__).stem
+FIG = base.ROOT / 'results/figure/redshift_evolution' / Path(__file__).stem
 
 # 最初に言葉（変数）とカラーコードを結びつける
 madder_red = '#A41F35'

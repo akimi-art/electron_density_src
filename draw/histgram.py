@@ -182,7 +182,7 @@ for spine in ax.spines.values():
     spine.set_linewidth(2)
 
 plt.tight_layout()
-# savepath = os.path.join(current_dir, "results/figure/SDSS_DR7_z_histogram")
+# savepath = os.path.join(current_dir, "results/figure/sample/SDSS_DR7_z_histogram")
 # plt.savefig(savepath)
 # print(f"Saved as {savepath}")
 plt.show()

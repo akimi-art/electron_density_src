@@ -86,7 +86,7 @@ def main():
         p.error('invalid percentiles, min-count, or temperature')
     data, xe, ye = make_maps(args.fits, args.bin_width, args.min_count, args.percentiles, args.temperature)
     stem = 'heat_sm_sfr_sii_ratio_ne_sdss_mean'
-    out = ROOT / 'results/figure' / f'{stem}.png'
+    out = ROOT / 'results/figure/heatmaps' / f'{stem}.png'
     csv = ROOT / 'results/csv' / f'{stem}.csv'
     out.parent.mkdir(parents=True, exist_ok=True)
     csv.parent.mkdir(parents=True, exist_ok=True)

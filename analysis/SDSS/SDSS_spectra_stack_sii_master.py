@@ -12,7 +12,7 @@ from scipy.optimize import curve_fit
 ROOT = Path(__file__).resolve().parents[3]
 MASTER = ROOT / "results/fits/mpajhu_dr7_v5_2_master_v2_Ka03_Reu.fits"
 SPECTRA = ROOT / "data/data_SDSS/DR7/spectra/fit"
-OUTPUT = ROOT / "results/figure/SDSS_DR7_SII_master_mean_stack.png"
+OUTPUT = ROOT / "results/figure/SDSS_DR7_SII_master_mass_stacks/SDSS_DR7_SII_master_mean_stack.png"
 FLUX_COLUMNS = ("SII_6717_FLUX", "SII_6731_FLUX", "H_ALPHA_FLUX")
 LINE_CENTERS = np.array([6718.29, 6732.67])
 WAVE_GRID = np.arange(6500, 6900, 0.5)
@@ -210,6 +210,7 @@ def plot_single_stack(wave, stack, stack_err, model_wave, model_flux, fitted_cen
     pad = 0.05 * ((ymax - ymin) if ymax > ymin else max(abs(ymin), 1e-30))
     ax.set_ylim(ymin - pad, ymax + pad)
     print(f"Plot y limits: {ymin - pad:.3f} to {ymax + pad:.3f}")
+    Path(output).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=220)
     plt.close(fig)
     print(f"Saved {output}")

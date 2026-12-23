@@ -387,7 +387,7 @@ for spine in ax.spines.values():
     spine.set_linewidth(2)
 plt.tight_layout()
 # 保存
-fig_dir = os.path.join(current_dir, "results/figure")
+fig_dir = os.path.join(current_dir, "results/figure/heatmaps")
 os.makedirs(fig_dir, exist_ok=True)
 save_path_count = os.path.join(
     fig_dir,
