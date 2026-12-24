@@ -16,14 +16,20 @@ assert d.logL6731.between(*bins[[0,-1]]).all()
 colors=['#bb4028','#37688c']
 plt.rcParams.update({'font.family':'STIXGeneral','mathtext.fontset':'stix','font.size':14})
 rows=[]
+samples=[]
+for lo,hi in zip(edges,edges[1:]):
+    g=d[(d.z_Spec>lo)&(d.z_Spec<=hi)]
+    a,b=[np.sort(g.loc[g.Nishigaki==flag,'logL6731']) for flag in (True,False)]
+    ks=ks_2samp(a,b)
+    samples.append((a,b))
+    rows.append([lo,hi,len(a),len(b),np.median(a),np.median(b),np.median(a)-np.median(b),ks.statistic,ks.pvalue])
+r=pd.DataFrame(rows,columns='z_lo z_hi n_N n_other median_N median_other delta_dex KS_D p'.split())
+order=np.argsort(r.p.to_numpy())
+r.loc[order,'p_Holm']=np.minimum(1,np.maximum.accumulate(r.p.to_numpy()[order]*np.arange(len(r),0,-1)))
 for kind in ['hist','cdf']:
     fig,axs=plt.subplots(2,4,figsize=(14,7.3),sharex=True,sharey=True,layout='constrained')
-    for ax,lo,hi in zip(axs.flat,edges,edges[1:]):
-        g=d[(d.z_Spec>lo)&(d.z_Spec<=hi)]
-        a,b=[np.sort(g.loc[g.Nishigaki==flag,'logL6731']) for flag in (True,False)]
-        ks=ks_2samp(a,b)
-        if kind=='cdf':
-            rows.append([lo,hi,len(a),len(b),np.median(a),np.median(b),np.median(a)-np.median(b),ks.statistic,ks.pvalue])
+    for ax,(a,b),row in zip(axs.flat,samples,r.itertuples()):
+        lo,hi=row.z_lo,row.z_hi
         for i,x in enumerate([a,b]):
             if kind=='hist':
                 counts=np.histogram(x,bins)[0]*100/len(x)
@@ -36,7 +42,7 @@ for kind in ['hist','cdf']:
         for i,x in enumerate([a,b]):
             ax.text(.04,.96-.09*i,f'N = {len(x)}',color=colors[i],transform=ax.transAxes,va='top')
         if kind=='cdf':
-            ax.text(.96,.05,f'$D = {ks.statistic:.3f}$\n$p = {ks.pvalue:.4f}$',transform=ax.transAxes,ha='right')
+            ax.text(.96,.05,f'$D = {row.KS_D:.3f}$\n$p_{{\\mathrm{{Holm}}}} = {row.p_Holm:.4f}$',transform=ax.transAxes,ha='right')
         ax.set_xlim(bins[0],bins[-1])
         ax.set_xticks([38,39,40,41,42])
         ax.grid(color='#e7e7e7',lw=.6)
@@ -47,16 +53,13 @@ for kind in ['hist','cdf']:
     ax.axis('off')
     axs[0,0].set_ylim(0,1.04 if kind=='cdf' else 48)
     for i,label in enumerate(['Nishigaki (717)','Other DR4 (1,751)']):
-        y=.72-.15*i
+        y=.84-.15*i
         ax.plot([.08,.24],[y,y],lw=3,color=colors[i],transform=ax.transAxes)
         ax.text(.29,y,label,transform=ax.transAxes,va='center',fontsize=16)
-    ax.text(.08,.30,'D = maximum vertical gap\nbetween the two CDFs\n$p$ = unadjusted KS p-value' if kind=='cdf' else 'Bin width = 0.2 dex\nEach sample sums to 100%',transform=ax.transAxes)
+    ax.text(.08,.24,'D = maximum vertical gap\nbetween the two CDFs\nHolm-adjusted KS p-values\nacross 7 redshift bins' if kind=='cdf' else 'Bin width = 0.2 dex\nEach sample sums to 100%',transform=ax.transAxes)
     fig.supxlabel(r'$\log [L(\mathrm{[S\,II]}\,\lambda6731)\,/\,{\rm erg\,s^{-1}}]$',fontsize=19)
     fig.supylabel('Cumulative fraction' if kind=='cdf' else 'Fraction per bin (%)',fontsize=18)
     for ext in ('png','pdf'):
         fig.savefig(out/f'dr4_sii_zbins_{kind}.{ext}',dpi=200)
-r=pd.DataFrame(rows,columns='z_lo z_hi n_N n_other median_N median_other delta_dex KS_D p'.split())
-order=np.argsort(r.p.to_numpy())
-r.loc[order,'p_Holm']=np.minimum(1,np.maximum.accumulate(r.p.to_numpy()[order]*np.arange(len(r),0,-1)))
 print(r.to_string(index=False))
 r.to_csv(out/'dr4_sii_zbins.csv',index=False)
