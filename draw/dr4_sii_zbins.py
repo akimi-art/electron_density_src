@@ -36,7 +36,7 @@ for kind in ['hist','cdf']:
         for i,x in enumerate([a,b]):
             ax.text(.04,.96-.09*i,f'N = {len(x)}',color=colors[i],transform=ax.transAxes,va='top')
         if kind=='cdf':
-            ax.text(.96,.05,f'D = {ks.statistic:.2f}',transform=ax.transAxes,ha='right')
+            ax.text(.96,.05,f'$D = {ks.statistic:.3f}$\n$p = {ks.pvalue:.4f}$',transform=ax.transAxes,ha='right')
         ax.set_xlim(bins[0],bins[-1])
         ax.set_xticks([38,39,40,41,42])
         ax.grid(color='#e7e7e7',lw=.6)
@@ -50,7 +50,7 @@ for kind in ['hist','cdf']:
         y=.72-.15*i
         ax.plot([.08,.24],[y,y],lw=3,color=colors[i],transform=ax.transAxes)
         ax.text(.29,y,label,transform=ax.transAxes,va='center',fontsize=16)
-    ax.text(.08,.30,'D = maximum vertical gap\nbetween the two CDFs' if kind=='cdf' else 'Bin width = 0.2 dex\nEach sample sums to 100%',transform=ax.transAxes)
+    ax.text(.08,.30,'D = maximum vertical gap\nbetween the two CDFs\n$p$ = unadjusted KS p-value' if kind=='cdf' else 'Bin width = 0.2 dex\nEach sample sums to 100%',transform=ax.transAxes)
     fig.supxlabel(r'$\log [L(\mathrm{[S\,II]}\,\lambda6731)\,/\,{\rm erg\,s^{-1}}]$',fontsize=19)
     fig.supylabel('Cumulative fraction' if kind=='cdf' else 'Fraction per bin (%)',fontsize=18)
     for ext in ('png','pdf'):
