@@ -3,6 +3,8 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import matplotlib.patheffects as pe
+from matplotlib.colors import BoundaryNorm
 import numpy as np
 import pyneb as pn
 
@@ -64,6 +66,7 @@ def flux_trials(true_density, ideal, log_grid, ratio_grid, invert, output):
         f"倍率の中央値は {fmed:.2f} 倍（同 {flo:.2f}〜{fhi:.2f} 倍）。"
     )
     (output / "sii_density_noise_two_panel_caption.txt").write_text(caption, encoding="utf-8")
+    plot_ratio_map(true_density, ideal, obs, use, density, log_grid, ratio_grid, sn, output)
     plot_panels(true_density, obs[0], groups, density[0], log_grid, ratio_grid, sn, output)
 
 
@@ -119,6 +122,98 @@ def plot_panels(true_density, observed, groups, measured, log_grid, ratio_grid, 
     plt.close(fig)
     print("Saved", output / "sii_density_noise_two_panel.png",
           output / "sii_density_noise_two_panel.pdf")
+
+
+def plot_ratio_map(true_density, ideal, obs, use, density, log_grid, ratio_grid, sn, output):
+    """Summarize all noise realizations using the same masks as the example."""
+    x = np.log10(true_density)
+    probability = use.mean(axis=0)
+    measured = density[use]
+    log_measured = np.log10(measured)
+    first = int(np.floor(min(x.min(), log_measured.min()) * 5))
+    last = int(np.ceil(max(x.max(), log_measured.max()) * 5))
+    bins = np.arange(first, last + 1) / 5
+    # Each input density contributes once per trial. Pool all successful estimates.
+    input_counts = np.histogram(x, bins)[0] * len(obs)
+    measured_counts = np.histogram(log_measured, bins)[0]
+    assert input_counts.sum() == obs.size and measured_counts.sum() == use.sum()
+    true_mean, measured_mean = true_density.mean(), measured.mean()
+    print("Pooled counts:", obs.size, measured.size, "means:", true_mean, measured_mean)
+    np.savetxt(output / "sii_density_probability.csv",
+               np.column_stack([true_density, ideal, use.sum(axis=0), probability]),
+               delimiter=",", header="n_true,R_true,n_success,probability", comments="")
+    np.savetxt(output / "sii_density_histogram.csv",
+               np.column_stack([bins[:-1], bins[1:], input_counts, measured_counts]),
+               delimiter=",", fmt=["%.1f", "%.1f", "%d", "%d"], header="log_lo,log_hi,input_total,measured_total", comments="")
+
+    # Count all simulated flux ratios before applying the density selection.
+    # Outer rows in the CSV retain the tails outside the plotting window.
+    xedges = np.arange(first * 2, last * 2 + 1) / 10
+    yedges = np.arange(36) / 10
+    edges = np.r_[-np.inf, yedges, np.inf]
+    total, _, _ = np.histogram2d(np.broadcast_to(x, obs.shape).ravel(),
+                                 obs.ravel(), bins=(xedges, edges))
+    inputs = np.histogram(x, xedges)[0]
+    np.testing.assert_array_equal(total.sum(axis=1), inputs * len(obs))
+    ix, iy = np.indices(total.shape).reshape(2, -1)
+    np.savetxt(output / "sii_density_ratio_map.csv",
+               np.column_stack([xedges[ix], xedges[ix+1], edges[iy], edges[iy+1],
+                                inputs[ix], total[ix, iy], total[ix, iy]/len(obs)]),
+               delimiter=",", fmt=["%.1f"]*4 + ["%d", "%d", "%.3f"],
+               header="log_ne_lo,log_ne_hi,ratio_lo,ratio_hi,n_input,count,mean_per_trial",
+               comments="")
+    visible = total[:, 1:-1]
+    print("Map: total, displayed, peak", total.sum(), visible.sum(), visible.max())
+    fig, (ax, hist) = plt.subplots(2, 1, sharex=True, figsize=(9.5, 9),
+                                  layout="constrained")
+    bounds = [1, 10, 100, 1000, 10000]
+    cmap = plt.get_cmap("viridis", 4)
+    mesh = ax.pcolormesh(xedges, yedges, np.ma.masked_equal(visible.T, 0),
+                         cmap=cmap, norm=BoundaryNorm(bounds, cmap.N, clip=True),
+                         rasterized=True)
+    limit = ratio_grid[0]
+    assert not np.any(use & (obs >= limit))
+    ax.axhspan(limit, yedges[-1], color="white", alpha=.68, lw=0, zorder=1.5)
+    ax.text(2.0, (limit + yedges[-1]) / 2, "Not measurable",
+            ha="center", va="center", fontsize=18, color="black")
+    ax.axhline(limit, color="black", ls="--", lw=1.6, zorder=2.5)
+    ax.text(.98, limit + .06, "Low-density limit", transform=ax.get_yaxis_transform(),
+            ha="right", va="bottom", fontsize=15)
+    curve, = ax.plot(log_grid, ratio_grid, color="black", lw=1.5, label="True ratio")
+    curve.set_path_effects([pe.Stroke(linewidth=3, foreground="white"), pe.Normal()])
+    ax.set(xlim=(bins[0]-.06, bins[-1]+.04), ylim=(0, 3.5),
+           ylabel=r"$[\mathrm{S\,II}]\,\lambda6716/\lambda6731$")
+    ax.text(.025, .95, "(a)", bbox=dict(facecolor="white", edgecolor="none", pad=2), va="top", transform=ax.transAxes)
+    ax.text(.97, .94, r"$T_{\rm e}=10{,}000\,\mathrm{K}$" + f"\nS/N = {sn} per line",
+            transform=ax.transAxes, ha="right", va="top", fontsize=16)
+    ax.legend(loc="lower right", frameon=False, fontsize=15)
+    cb = fig.colorbar(mesh, ax=ax, pad=.02, aspect=24, ticks=bounds)
+    cb.ax.minorticks_off()
+    cb.set_ticklabels(["1", "10", "100", "1,000", "10,000"])
+    cb.ax.tick_params(labelsize=14, length=4, width=1)
+    cb.set_label(f"Count per bin ({len(obs):,} Monte Carlo trials)", fontsize=15)
+
+    red = "#c82126"
+    hist.stairs(input_counts, bins, fill=True, color="0.82", label=f"Input ({obs.size:,})")
+    hist.stairs(measured_counts, bins, color=red, lw=2.2, label=f"Measured ({measured.size:,})")
+    hist.set_ylim(0, max(input_counts.max(), measured_counts.max()) * 1.43)
+    hist.yaxis.set_major_formatter("{x:,.0f}")
+    hist.text(.025, .95, "(b)", va="top", transform=hist.transAxes)
+    for value, color, name in [(true_mean, "black", "True mean"),
+                               (measured_mean, red, "Mean (measured)")]:
+        pos = np.log10(value)
+        hist.axvline(pos, ymax=.86, color=color, lw=2, ls="--")
+        hist.text(pos, .90, name, transform=hist.get_xaxis_transform(),
+                  ha="center", color=color, fontsize=16)
+    hist.legend(loc="upper right", bbox_to_anchor=(1, .84), frameon=False, fontsize=13,
+                handlelength=1.3, handletextpad=.45)
+    hist.set(xlabel=r"$\log(n_{\rm e}/\mathrm{cm}^{-3})$", ylabel="Total count")
+    for panel in (ax, hist):
+        for spine in panel.spines.values():
+            spine.set_linewidth(1.6)
+    for ext in ("png", "pdf"):
+        fig.savefig(output / f"sii_density_ratio_map.{ext}", dpi=250)
+    plt.close(fig)
 
 
 def main():
