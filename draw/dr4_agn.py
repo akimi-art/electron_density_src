@@ -91,7 +91,7 @@ print(d.loc[d.n_methods>1,methods])
 
 plt.rcParams.update({'font.family':'STIXGeneral','mathtext.fontset':'stix','font.size':19})
 sf_color, agn_color, background_color = '#BE5851', '#245883', '#B4B4B4'
-styles={'Broad':('*',235),'Narrow':('^',105),'X-ray':('D',78)}
+styles={'Broad':('*',235),'X-ray':('D',78)}
 def points(ax,g,small,wide=False,marker_scale=1):
     g=g[g.BPT_CLASS_Ka03!=3] if wide else g[g.in_SDSS_axes]
     for k,(c,size,opacity) in enumerate([(sf_color,21,.74),(background_color,14,.66)]):
