@@ -88,63 +88,47 @@ axes[2].text(.96,.04,'Red: Nishigaki   /   Gray: other observations\nBlack: SDSS
 for ext in ['pdf','png']:fig.savefig(out/('dr4_sii_quality_comparison.'+ext),dpi=180)
 
 plt.close(fig)
-from astropy.cosmology import Planck18
 from matplotlib.ticker import MultipleLocator
-def factor(z):
-    return 4*np.pi*Planck18.luminosity_distance(z).to_value('cm')**2
-z=selected.z_Spec
-logL=selected.logL6731
-sel=selected.Nishigaki
-stem='dr4_sii_quality'
-plt.rcParams.update({'font.family':'STIXGeneral','mathtext.fontset':'stix','font.size':15})
-for solo in [False,True]:
-    fig,ax=plt.subplots(figsize=(8,6.3),layout='constrained')
-    if not solo:
-        other=~sel
-        ax.scatter(z[other],logL[other],s=11,color='#507594',alpha=.43,lw=0,
-                   label=f'Other DR4 observations ({other.sum():,})')
-    ax.scatter(z[sel],logL[sel],s=17,color='#c33e22',alpha=.84,lw=.24,edgecolors='white',
-               label=f'Nishigaki sample ({sel.sum()})')
-    zz=np.linspace(.01,7,500)
-    for exponent,style in zip([-18,-19,-20],['--','-.',':']):
-        yy=np.log10(factor(zz))+exponent
-        ax.plot(zz,yy,style,c='#294358',lw=1.15,zorder=.8)
-        ax.text(7.68,yy[-1],rf'$10^{{{exponent}}}$',va='center',ha='right',fontsize=16,color='#20394e')
-    ax.set(xlim=(0,7.84),ylim=(36,42),
-           xlabel=r'Redshift $z$',ylabel=r'$\log [L(\mathrm{[S\,II]}\,\lambda6731)\,/\,{\rm erg\,s^{-1}}]$')
-    ax.tick_params(which='both',direction='in',top=True,right=True,pad=6)
-    ax.tick_params(which='major',length=6,width=1,labelsize=16)
-    ax.tick_params(which='minor',length=3,width=.7)
-    for axis in (ax.xaxis,ax.yaxis):
-        axis.label.set_size(21)
-        axis.labelpad=8
-    ax.xaxis.set_minor_locator(MultipleLocator(.2))
-    add_grid(ax)
-    ax.set_yticks(range(36,43))
-    ax.yaxis.set_minor_locator(MultipleLocator(.2))
-    handles,labels=ax.get_legend_handles_labels()
-    ax.legend(handles[::-1],labels[::-1],frameon=False,loc='lower right',
-              fontsize=16,markerscale=2,handlelength=1,handletextpad=.45,borderaxespad=.8)
-    ax.text(.975,.35,r'$F$ [erg s$^{-1}$ cm$^{-2}$]',transform=ax.transAxes,
-            ha='right',va='top',fontsize=16,color='#20394e')
-    name=stem+('_Nishigaki' if solo else '')
+from matplotlib.lines import Line2D
+sample=selected.loc[selected.Nishigaki]
+sel=sample.logL6731>39
+print('Nishigaki:',len(sample),'selected:',sel.sum(),'other:',(~sel).sum())
+stem='jades_sii6731_vs_z'
+plt.rcParams.update({'font.family':'STIXGeneral','mathtext.fontset':'stix','font.size':20})
+fig,ax=plt.subplots(figsize=(6,6),layout='constrained')
+for mask,color,label in [(~sel,'gray','Unselected'),(sel,'firebrick','Selected')]:
+    g=sample.loc[mask]
+    ax.scatter(g.z_Spec,g.logL6731,s=19,color=color,alpha=.85,lw=.24,edgecolors='white',
+               label=label)
+ax.set(xlim=(0,7.84),ylim=(36,42),xlabel=r'Redshift $z$',
+       ylabel=r'$\log [L(\mathrm{[S\,II]}\,\lambda6731)\,/\,{\rm erg\,s^{-1}}]$')
+ax.tick_params(which='both',direction='in',top=True,right=True,pad=6)
+ax.tick_params(which='major',length=8,width=1.5,labelsize=28)
+ax.tick_params(which='minor',length=4,width=1)
+for spine in ax.spines.values():
+    spine.set_linewidth(2)
+for axis in (ax.xaxis,ax.yaxis):
+    axis.label.set_size(25)
+    axis.labelpad=8
+    axis.set_minor_locator(MultipleLocator(.2))
+ax.grid(False)
+ax.set_yticks(range(37,43,2))
+handles=[Line2D([],[],ls='',marker='o',color=c,ms=7) for c in ('gray','firebrick')]
+labels=['Unselected','Selected']
+legend_opts=dict(frameon=False,loc='lower right',handlelength=1.6,borderaxespad=.8)
+ax.legend(handles[::-1],labels[::-1],**legend_opts)
+def save(suffix):
     for ext in ['png','pdf']:
-        fig.savefig(out/(name+'.'+ext),dpi=220)
-    ax.axhline(39, color="black", lw=2.0, zorder=3)
-    ax.text(7.68,39.055,"SDSS",ha="right",va="bottom",color="black",fontsize=16)
-    for ext in ["png","pdf"]:
-        fig.savefig(out/(name+"_SDSS_cut."+ext),dpi=220)
-    if not solo:
-        from matplotlib.lines import Line2D
-        from sdss_sii_quality import sdss_sample
-        zs,ls,_,visible,_=sdss_sample()
-        print('SDSS overlay:',visible.sum())
-        ax.scatter(zs[visible],ls[visible],s=.55,c='#858585',lw=0,
-                   alpha=.065,rasterized=True,zorder=.65)
-        dot=Line2D([],[],ls='',marker='o',ms=3,color='#858585')
-        ax.legend(handles[::-1]+[dot],labels[::-1]+[f'SDSS ({visible.sum():,})'],
-                  frameon=False,loc='lower right',fontsize=16,markerscale=2,
-                  handlelength=1,handletextpad=.45,borderaxespad=.8)
-        for ext in ['png','pdf']:
-            fig.savefig(out/(name+'_SDSS_overlay.'+ext),dpi=220)
-    plt.close(fig)
+        fig.savefig(out/f'{stem}{suffix}.{ext}',dpi=220)
+for suffix in ['_no_cut', '_nishigaki_no_cut']:
+    save(suffix)
+ax.axhline(39,color='black',lw=2,zorder=.9)
+for suffix in ['','_nishigaki']:
+    save(suffix)
+from sdss_sii_quality import sdss_sample
+zs,ls,_,visible,_=sdss_sample()
+ax.scatter(zs[visible],ls[visible],s=.55,c='#858585',lw=0,alpha=.065,rasterized=True,zorder=.65)
+dot=Line2D([],[],ls='',marker='o',ms=6,color='#858585')
+ax.legend(handles[::-1]+[dot],labels[::-1]+[f'SDSS ({visible.sum():,})'],**legend_opts)
+save('_sdss_overlay')
+plt.close(fig)
