@@ -96,10 +96,11 @@ print('Nishigaki:',len(sample),'selected:',sel.sum(),'other:',(~sel).sum())
 stem='jades_sii6731_vs_z'
 plt.rcParams.update({'font.family':'STIXGeneral','mathtext.fontset':'stix','font.size':20})
 fig,ax=plt.subplots(figsize=(6,6),layout='constrained')
-for mask,color,label in [(~sel,'gray','Unselected'),(sel,'firebrick','Selected')]:
+layers=[]
+for mask,color in [(~sel,'gray'),(sel,'firebrick')]:
     g=sample.loc[mask]
-    ax.scatter(g.z_Spec,g.logL6731,s=19,color=color,alpha=.85,lw=.24,edgecolors='white',
-               label=label)
+    layer=ax.scatter(g.z_Spec,g.logL6731,s=19,color=color,alpha=.85,lw=.24,edgecolors='white')
+    layers.append((layer,g))
 ax.set(xlim=(0,7.84),ylim=(36,42),xlabel=r'Redshift $z$',
        ylabel=r'$\log [L(\mathrm{[S\,II]}\,\lambda6731)\,/\,{\rm erg\,s^{-1}}]$')
 ax.tick_params(which='both',direction='in',top=True,right=True,pad=6)
@@ -113,10 +114,8 @@ for axis in (ax.xaxis,ax.yaxis):
     axis.set_minor_locator(MultipleLocator(.2))
 ax.grid(False)
 ax.set_yticks(range(37,43,2))
-handles=[Line2D([],[],ls='',marker='o',color=c,ms=7) for c in ('gray','firebrick')]
-labels=['Unselected','Selected']
-legend_opts=dict(frameon=False,loc='lower right',handlelength=1.6,borderaxespad=.8)
-ax.legend(handles[::-1],labels[::-1],**legend_opts)
+ax.text(.04,.945,'Selected',transform=ax.transAxes,va='top',ha='left',
+        fontsize=28,weight='bold',color='firebrick')
 def save(suffix):
     for ext in ['png','pdf']:
         fig.savefig(out/f'{stem}{suffix}.{ext}',dpi=220)
@@ -125,10 +124,21 @@ for suffix in ['_no_cut', '_nishigaki_no_cut']:
 ax.axhline(39,color='black',lw=2,zorder=.9)
 for suffix in ['','_nishigaki']:
     save(suffix)
+# Run jades_bpt_kewley13.py first to classify both sides of the luminosity cut.
+flags=pd.read_csv(out/'jades_agn_flags_before_lcut.csv').set_index('Unique_ID',verify_integrity=True)
+assert set(flags.index)==set(sample.Unique_ID)
+kept=flags.index[flags.SF_without_external]
+for layer,g in layers:
+    clean=g[g.Unique_ID.isin(kept)]
+    layer.set_offsets(clean[['z_Spec','logL6731']].to_numpy())
+    print('After AGN removal:',len(clean))
+save('_after_agn_removal')
+for layer,g in layers:
+    layer.set_offsets(g[['z_Spec','logL6731']].to_numpy())
 from sdss_sii_quality import sdss_sample
 zs,ls,_,visible,_=sdss_sample()
 ax.scatter(zs[visible],ls[visible],s=.55,c='#858585',lw=0,alpha=.065,rasterized=True,zorder=.65)
 dot=Line2D([],[],ls='',marker='o',ms=6,color='#858585')
-ax.legend(handles[::-1]+[dot],labels[::-1]+[f'SDSS ({visible.sum():,})'],**legend_opts)
+ax.legend([dot],[f'SDSS ({visible.sum():,})'],loc='lower right',frameon=False)
 save('_sdss_overlay')
 plt.close(fig)

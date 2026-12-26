@@ -231,61 +231,12 @@ mask_complete = (
 # =====================================
 # BPT diagram
 # =====================================
-fig, ax = plt.subplots(figsize=(6,6))
+if __package__:
+    from .sdss_bpt_kauffmann03 import plot_sdss_bpt
+else:
+    from sdss_bpt_kauffmann03 import plot_sdss_bpt
 
-ax.scatter(
-    log_NII_HA,
-    log_OIII_HB,
-    s=0.25,
-    alpha=0.1,
-    color="gray"
-)
-
-ax.scatter(
-    log_NII_HA[mask_sf],
-    log_OIII_HB[mask_sf],
-    s=0.25,
-    alpha=0.1,
-    color="firebrick"
-)
-
-x = np.linspace(-2.0, 0.0, 1000)
-
-y_kauff = 0.61/(x-0.05)+1.3
-
-ax.plot(
-    x,
-    y_kauff,
-    color="black",
-    lw=2,
-)
-
-ax.set_xlim(-2.0, 0.5)
-ax.set_ylim(-1.5, 1.5)
-
-ax.set_xlabel(r'log([NII]6584/H$\alpha$)')
-ax.set_ylabel(r'log([OIII]5007/H$\beta$)')
-
-x0 = -0.7
-y0 = 0.61/(x0-0.05)+1.3
-
-ax.text(
-    x0,
-    y0+0.1,
-    "Kauffmann+03",
-    fontsize=20,
-    color="black"
-)
-
-# 枠線強調
-for spine in ax.spines.values():
-    spine.set_linewidth(2)
-
-save_path = os.path.join(fig_dir, "bpt_diagram_SDSS.png")
-plt.savefig(save_path, dpi=200, bbox_inches="tight")
-plt.show()
-
-print(f"[DONE] 図を保存: {save_path}")
+plot_sdss_bpt(log_NII_HA, log_OIII_HB, mask_sf)
 
 # =====================================
 # 基本統計量

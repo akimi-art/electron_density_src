@@ -4,13 +4,12 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MultipleLocator
-from matplotlib.lines import Line2D
 import numpy as np
 
 root=Path(__file__).resolve().parents[2]/'results'
 out=root/'figure'
 out.mkdir(exist_ok=True)
-from sdss_sii_quality import sdss_sample
+from sdss_sii_quality import factor, sdss_sample
 z,lum,sel,visible,zmax=sdss_sample()
 print(zmax,sel.sum(),visible[sel].sum(),visible.sum())
 plt.rcParams.update({
@@ -23,11 +22,12 @@ for i,mask in enumerate([~sel,sel]):
     ax.scatter(z[m],lum[m],s=[2.0,2.0][i],c=colors[i],alpha=[.2,.2][i],lw=0,rasterized=True)
 ax.set_axisbelow(True)
 ax.grid(False)
+zz=np.linspace(.001,.4,600)
+ax.plot(zz,np.log10(factor(zz)*1e-17),color='#172f42',lw=1.6)
 ax.axhline(39,color='black',lw=2)
 ax.axvline(zmax,color='black',lw=1.6)
-ax.text(zmax+.006,41.83,rf'$z_{{\rm max}}={zmax:.4f}$',va='top')
-handles=[Line2D([],[],ls='',marker='o',color=colors[i],ms=7) for i in [1,0]]
-ax.legend(handles,['Selected','Unselected'],loc='lower right',frameon=False,handlelength=1.6,borderaxespad=.8)
+ax.text(.04,.945,'Selected',transform=ax.transAxes,va='top',ha='left',
+        fontsize=28,weight='bold',color='firebrick')
 ax.set(xlim=(0,.4),ylim=(36,42),xlabel=r'Redshift $z$',
        ylabel=r'$\log [L(\mathrm{[S\,II]}\,\lambda6731)\,/\,{\rm erg\,s^{-1}}]$')
 ax.set_yticks(range(37,43,2))
