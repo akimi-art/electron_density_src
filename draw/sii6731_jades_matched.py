@@ -136,7 +136,7 @@ save('_after_agn_removal')
 for layer,g in layers:
     layer.set_offsets(g[['z_Spec','logL6731']].to_numpy())
 from sdss_sii_quality import sdss_sample
-zs,ls,_,visible,_=sdss_sample()
+zs,ls,_,visible,_=sdss_sample(apply_sky=True)
 ax.scatter(zs[visible],ls[visible],s=.55,c='#858585',lw=0,alpha=.065,rasterized=True,zorder=.65)
 dot=Line2D([],[],ls='',marker='o',ms=6,color='#858585')
 ax.legend([dot],[f'SDSS ({visible.sum():,})'],loc='lower right',frameon=False)

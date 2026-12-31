@@ -85,10 +85,10 @@ fig.subplots_adjust(left=.08,right=.985,bottom=.205,top=.98,wspace=.02)
 zz=np.linspace(.001,.4,500)
 for ax,name,keep in zip(axes,['Original','AND mask','OR mask'],[np.ones(len(g),bool),~g.AND,~g.OR]):
     a=g[keep]
-    print(name,len(a),a.selected.sum(),len(a[a.logL>41.2]))
+    print(name,len(a),a.selected.sum(),len(a[a.logL>41.2]),flush=True)
     for flag,c in [(False,'#858585'),(True,'firebrick')]:
         b=a[a.selected==flag]
-        ax.scatter(b.z,b.logL,s=13,alpha=.68,c=c,lw=0)
+        ax.scatter(b.z,b.logL,s=3 if args.catalog else 13,alpha=.17 if args.catalog else .68,c=c,lw=0,rasterized=bool(args.catalog))
     ax.axhline(39,color='black',lw=1.4)
     ax.axvline(zmax,color='black',lw=1.2)
     ax.plot(zz,np.log10(factor(zz)*1e-17),color='#244260',lw=1.3)

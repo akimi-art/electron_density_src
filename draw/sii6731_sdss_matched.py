@@ -10,7 +10,7 @@ root=Path(__file__).resolve().parents[2]/'results'
 out=root/'figure'
 out.mkdir(exist_ok=True)
 from sdss_sii_quality import factor, sdss_sample
-z,lum,sel,visible,zmax=sdss_sample()
+z,lum,sel,visible,zmax=sdss_sample(apply_sky=True)
 print(zmax,sel.sum(),visible[sel].sum(),visible.sum())
 plt.rcParams.update({
     'font.family':'STIXGeneral','mathtext.fontset':'stix','font.size':20,    

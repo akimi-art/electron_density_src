@@ -32,6 +32,23 @@ def fetch(path, key, session):
         tmp.unlink(missing_ok=True)
 
 
+def fetch_with_pause(path, key, session):
+    # The adapter already handles short interruptions and Retry-After.
+    delays = iter((5, 15, 30, 60))
+    while True:
+        try:
+            return fetch(path, key, session)
+        except requests.HTTPError as exc:
+            if exc.response.status_code not in (502, 503, 504):
+                raise
+            minutes = next(delays, None)
+            if minutes is None:
+                raise
+            print(f'{time.strftime("%F %T")} {path.name} HTTP {exc.response.status_code}: '
+                  f'retrying same file in {minutes} min', flush=True)
+            time.sleep(minutes * 60)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path)
@@ -54,7 +71,7 @@ def main():
             else:
                 path.parent.mkdir(exist_ok=True)
                 try:
-                    fetch(path, key, session)
+                    fetch_with_pause(path, key, session)
                 except Exception as exc:
                     if getattr(exc, 'errno', None) in (13, 28, 122):
                         raise
@@ -62,7 +79,7 @@ def main():
                     consecutive += 1
                     print(name, exc, file=log, flush=True)
                     print(name, exc, flush=True)
-                    if consecutive >= 5 or getattr(getattr(exc, 'response', None), 'status_code', None) == 429:
+                    if consecutive >= 5 or getattr(getattr(exc, 'response', None), 'status_code', None) in (429, 502, 503, 504):
                         raise SystemExit('Stopped. Check download_errors.log before resuming.')
                     time.sleep(3)
                 else:
