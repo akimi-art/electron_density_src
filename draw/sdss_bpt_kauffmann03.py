@@ -1,6 +1,8 @@
 """SDSS BPT before luminosity and redshift cuts, styled like JADES."""
 from pathlib import Path
 import numpy as np
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from astropy.io import fits
 
@@ -36,10 +38,7 @@ def plot_sdss_bpt(x, y, sf):
         plt.close(fig)
 
 if __name__=='__main__':
-    with fits.open(root/'results/fits/mpajhu_dr7_v5_2_merged.fits') as hd:
+    with fits.open(root/'results/sdss_v3/audit.fits') as hd:
         t=hd[1].data
-        n,a,o,b=[t[k] for k in ('NII_6584_FLUX','H_ALPHA_FLUX','OIII_5007_FLUX','H_BETA_FLUX')]
-        with np.errstate(divide='ignore',invalid='ignore'):
-            x,y=np.log10(n/a),np.log10(o/b)
-            sf=(n>0)&(a>0)&(o>0)&(b>0)&(x<0)&(y<.61/(x-.05)+1.3)
-        plot_sdss_bpt(x,y,sf)
+        use=t['BPT_INPUT'] & (t['BPT_CLASS']!=3)
+        plot_sdss_bpt(t['BPT_X'][use],t['BPT_Y'][use],t['BPT_CLASS'][use]==0)

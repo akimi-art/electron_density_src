@@ -79,7 +79,7 @@ for ax,m,title in zip(axes,[d.index>=0,d['both'],d['quality_ok']],['Original','W
         a=d[m&(d.Nishigaki==flag)]
         ax.scatter(a.z_Spec,a.logL6731,s=sz,c=color,alpha=.72 if flag else .4,lw=0)
     ax.axhline(39,color='black',lw=1.7)
-    ax.set(xlim=(0,7.6),ylim=(37,45),xlabel='Redshift  z',xticks=range(8))
+    ax.set(xlim=(0,7.6),ylim=(36,42),xlabel='Redshift  z',xticks=range(8))
     add_grid(ax)
     ax.text(.04,.96,f'{title}\n{sum(m):,} total  /  {sum(m&d.Nishigaki)} Nishigaki',transform=ax.transAxes,va='top',fontsize=13)
     ax.tick_params(direction='in',top=True,right=True)
@@ -137,6 +137,8 @@ for layer,g in layers:
     layer.set_offsets(g[['z_Spec','logL6731']].to_numpy())
 from sdss_sii_quality import sdss_sample
 zs,ls,_,visible,_=sdss_sample(apply_sky=True)
+ax.set_ylim(36,42)
+ax.set_yticks(range(37,43,2))
 ax.scatter(zs[visible],ls[visible],s=.55,c='#858585',lw=0,alpha=.065,rasterized=True,zorder=.65)
 dot=Line2D([],[],ls='',marker='o',ms=6,color='#858585')
 ax.legend([dot],[f'SDSS ({visible.sum():,})'],loc='lower right',frameon=False)

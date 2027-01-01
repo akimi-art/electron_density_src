@@ -1,4 +1,4 @@
-"""SDSS volume selection (build_sdss_sample.py, 11a) in the DR4 plot style."""
+"""SDSS volume selection (build_sdss_v3.py) in the DR4 plot style."""
 from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
