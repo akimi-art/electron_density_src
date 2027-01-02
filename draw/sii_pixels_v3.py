@@ -3,11 +3,13 @@ from astropy.io import fits
 
 wave = np.arange(6680.,6766.)
 
-def extract_pixels(path,row):
-    t = fits.getdata(path,'EXTRACT5PIX1D')
+wide_wave = np.arange(6650.,6801.)
+
+def extract_pixels(path,row,wave=wave,extension='EXTRACT5PIX1D'):
+    t = fits.getdata(path,extension)
     scale = 1+row['z_Spec']
     x = t['WAVELENGTH'].astype(float)*1e4/scale
-    use = (x>6650)&(x<6800)
+    use = (x>wave[0]-30)&(x<wave[-1]+35)
     x = x[use]
     y = t['FLUX'][use].astype(float)*1e19*scale
     err = t['FLUX_ERR'][use]

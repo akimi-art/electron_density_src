@@ -33,13 +33,14 @@ def main():
     sulfur = pn.Atom("S", 2)
     fig, ax = plt.subplots(layout="constrained")
 
-    for temperature, color in ((10_000, "black"), (15_000, "crimson")):
-        numerator = sulfur.getEmissivity(temperature, density, wave=6716)
-        denominator = sulfur.getEmissivity(temperature, density, wave=6731)
-        ratio = numerator / denominator
-        assert np.all(np.isfinite(ratio)) and np.all(np.diff(ratio) < 0)
-        ax.plot(log_density, ratio, color=color, lw=2.5, linestyle="-",
-                label=rf"$T_{{\rm e}}$ = {temperature:,} K")
+    temperature = 10_000
+    numerator = sulfur.getEmissivity(temperature, density, wave=6716)
+    denominator = sulfur.getEmissivity(temperature, density, wave=6731)
+    ratio = numerator / denominator
+    assert np.all(np.isfinite(ratio)) and np.all(np.diff(ratio) < 0)
+    ax.plot(log_density, ratio, color="black", lw=2.5)
+    ax.text(.95, .94, r"$T_{\rm e}=10{,}000\,\mathrm{K}$",
+            transform=ax.transAxes, ha="right", va="top", fontsize=21)
 
     ax.set(xlim=(0, 5), ylim=(0.4, 1.56),
            xlabel=r"$\log(n_{\rm e}/\mathrm{cm}^{-3})$",
@@ -47,7 +48,6 @@ def main():
     ax.set_yticks(np.arange(0.4, 1.51, 0.2))
     ax.xaxis.set_minor_locator(AutoMinorLocator(5))
     ax.yaxis.set_minor_locator(AutoMinorLocator(4))
-    ax.legend(loc="upper right", frameon=False, fontsize=20)
 
     fig.savefig(output / "sii_density_diagnostic.pdf")
     fig.savefig(output / "sii_density_diagnostic.png", dpi=300)
