@@ -209,7 +209,7 @@ def fit_and_plot(result):
                     xerr=np.vstack([sub.z_median-sub.bin_lo, sub.bin_hi-sub.z_median]),
                     yerr=np.vstack([sub.log_ne-sub.log_ne_lo, sub.log_ne_hi-sub.log_ne]),
                     fmt=marker, color=color, capsize=8, capthick=1.9, elinewidth=2, ms=11 if marker == 'o' else 21, label=label, zorder=3)
-    ax.set_xlabel(r'$z$')
+    ax.set_xlabel(r'Redshift $z$')
     ax.set_ylabel(r'$\log(n_{\rm e}/{\rm cm}^{-3})$')
     ax.set_xlim(-.18, max(data.bin_hi)*1.06)
     ax.set_ylim(min(1.45,y.min()-.18),max(3.22,high.max()+.12))
@@ -221,6 +221,20 @@ def fit_and_plot(result):
     FIG.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIG.with_suffix('.png'), dpi=200)
     fig.savefig(FIG.with_suffix('.pdf'))
+    # Reference curves share the fitted z=0 normalization.
+    if args.legacy_agn == 'DR3':
+        intercept = summaries['log10_c']['median']
+        ax.set_ylim(top=4.25)
+        for power, zlabel in [(1,4.7),(2,4.8),(3,3.8)]:
+            ax.plot(grid, intercept+power*np.log10(1+grid), color='#627786',
+                    lw=1.25, ls=(0,(5,3)), zorder=1)
+            ax.annotate(fr'$p={power}$', (zlabel,intercept+power*np.log10(1+zlabel)),
+                        xytext=(0,12 if power==3 else 8), textcoords='offset points', ha='center',
+                        fontsize=16, color='#394f60')
+        fig.tight_layout()
+        comparison=FIG.with_name(FIG.name+'_power_comparison')
+        for ext in ('.png','.pdf'):
+            fig.savefig(comparison.with_suffix(ext), dpi=200)
     print(summaries)
 
 fit_and_plot(result)
